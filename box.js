@@ -172,6 +172,18 @@
   }
   $('send').onclick = sendText;
   document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+  // PC에서도 (2026-12-19 사장님 「거래처도 PC·휴대폰 둘 다」): 마우스 쓰는 기기면 단추 이름을 「파일 고르기」로, 파일 끌어다 놓기·Ctrl+V 붙여 넣기로도 보냄
+  var PC = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (PC) {
+    document.documentElement.classList.add('pc');
+    var ren = function () { document.querySelectorAll('label.big, label.btn').forEach(function (l) { var t = l.firstChild; if (t && t.nodeType === 3) { if (t.nodeValue === '사진 찍기') t.nodeValue = '파일 고르기'; else if (t.nodeValue === '사진첩에서 고르기') t.nodeValue = '여러 파일 고르기'; else if (t.nodeValue === '사진첩') t.nodeValue = '여러 개'; } }); var tp = document.querySelector('.tip'); if (tp && !tp.dataset.pc) { tp.dataset.pc = 1; tp.textContent = '사진·PDF 파일을 이 화면에 끌어다 놓거나, 캡처한 그림을 Ctrl+V로 붙여 넣어도 보내집니다.'; } };
+    new MutationObserver(ren).observe(document.body, { childList: true, subtree: true }); ren();
+    var ok = function () { return document.querySelector('.bar') && !document.querySelector('.agree'); };
+    document.addEventListener('dragover', function (e) { if (!ok()) return; e.preventDefault(); document.documentElement.classList.add('drop'); });
+    document.addEventListener('dragleave', function (e) { if (!e.relatedTarget) document.documentElement.classList.remove('drop'); });
+    document.addEventListener('drop', function (e) { document.documentElement.classList.remove('drop'); if (!ok()) return; e.preventDefault(); var fs = Array.prototype.slice.call(e.dataTransfer && e.dataTransfer.files || []); if (fs.length) upFiles(fs); });
+    document.addEventListener('paste', function (e) { if (!ok()) return; var fs = Array.prototype.slice.call(e.clipboardData && e.clipboardData.files || []); if (!fs.length) return; e.preventDefault(); fs = fs.map(function (f, i) { return f.name && f.name !== 'image.png' ? f : new File([f], '붙여넣은그림_' + Date.now() + '_' + (i + 1) + '.png', { type: f.type || 'image/png' }); }); upFiles(fs); });
+  }
   setInterval(poll, 5000);
   view(); poll();
   window.SEMUBOX = { poll: poll, state: function () { return { cfg: !!cfg, me: !!ME, ok: !!(ME && ME.ok), n: MSGS.length }; } };
