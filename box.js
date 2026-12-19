@@ -15,7 +15,11 @@
   var fput = function (k, v) { return idb().then(function (db) { return new Promise(function (ok) { var t = db.transaction('f', 'readwrite'); t.objectStore('f').put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { ok(); }; }); }).catch(function () { }); };
   var fget = function (k) { return idb().then(function (db) { return new Promise(function (ok) { var q = db.transaction('f').objectStore('f').get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { ok(null); }; }); }).catch(function () { return null; }); };
 
-  // 초대 링크(#j=…) 읽기 — 읽은 뒤 주소창에서 지움
+  // 어디서 열렸나: 아이폰 사파리에서 홈 화면에 추가하면 저장 칸이 따로라 초대 링크를 주소에 남겨 둠, 카카오톡 안 브라우저는 바깥 인터넷 앱으로 넘김
+  var UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true, KAKAO = /KAKAOTALK/i.test(UA), FULL = location.href;
+  window.SEMUBOX_ENV = { IOS: IOS, STANDALONE: STANDALONE, KAKAO: KAKAO, FULL: FULL };
+  // 초대 링크(#j=…) 읽기 — 읽은 뒤 주소창에서 지움(아이폰 사파리·카카오톡은 연결하기 전까지 남김)
   var cfg = get('cfg', null);
   var m = /#j=([A-Za-z0-9_-]+)/.exec(location.hash);
   if (m) {
@@ -26,7 +30,7 @@
         if (!cfg || cfg.b !== j.b || !me0 || !me0.ok) { cfg = j; put('cfg', j); if (me0 && !me0.ok) LS.removeItem('semubox_me'); }
       }
     } catch (e) { }
-    history.replaceState(null, '', location.pathname);
+    if (!((IOS || KAKAO) && !STANDALONE && !(get('me', null) || {}).ok)) history.replaceState(null, '', location.pathname);
   }
   var rpc = function (fn, args) {
     return fetch(cfg.u + '/rest/v1/rpc/' + fn, { method: 'POST', headers: Object.assign({ apikey: cfg.k, 'Content-Type': 'application/json' }, /^eyJ/.test(cfg.k) ? { Authorization: 'Bearer ' + cfg.k } : {}), body: JSON.stringify(args), cache: 'no-store', referrerPolicy: 'no-referrer' })
@@ -39,6 +43,7 @@
     var v = $('v');
     $('hO').textContent = (INFO.office || (cfg && cfg.n) || '세무사무실');
     $('hC').textContent = INFO.cust ? INFO.cust + ' 소통방' : '소통방';
+    if (KAKAO && !ME) { $('bar').hidden = true; v.innerHTML = '<div class="box"><h2>인터넷 앱으로 열어 주세요</h2><p>카카오톡 안에서는 소통방을 쓸 수 없습니다. 아래 단추를 누르면 휴대폰의 기본 인터넷 앱(크롬·사파리 등)으로 열립니다.</p><a class="btn pri" id="kx" style="width:100%;min-height:56px;font-size:20px;text-decoration:none" href="kakaotalk://web/openExternal?url=' + encodeURIComponent(FULL) + '">인터넷 앱으로 열기</a><p class="small muted">안 열리면 오른쪽 위(아이폰은 아래) 점 세 개 → 「다른 브라우저로 열기」를 눌러 주세요.</p></div>'; return; }
     if (!cfg) { $('bar').hidden = true; v.innerHTML = '<div class="box"><h2>초대 링크로 열어 주세요</h2><p>세무사무실에서 받은 초대 링크를 눌러야 소통방이 열립니다. 링크를 다시 받으려면 사무실에 말씀해 주세요.</p></div>'; return; }
     if (!ME) {
       $('bar').hidden = true;
@@ -91,7 +96,7 @@
       var name = /iPhone|iPad/.test(navigator.userAgent) ? '아이폰' : /Android/.test(navigator.userAgent) ? '안드로이드 휴대폰' : '휴대폰';
       return X.sealFirst(cfg.p, { t: 'reg', code: cfg.c, devPub: k.pub, name: name }).then(function (body) {
         return rpc('box_put', { p_box: cfg.b, p_dir: 'up', p_dev: me.dev, p_tok: me.tok, p_body: body });
-      }).then(function () { ME = me; put('me', me); view(); poll(); });
+      }).then(function () { ME = me; put('me', me); if (location.hash) history.replaceState(null, '', location.pathname); view(); poll(); });
     }).catch(function (e) { b.disabled = false; $('gm').textContent = '연결하지 못했습니다: ' + e.message; });
   }
   var sealUp = function (o) { return X.seal(ME.priv, cfg.p, 'up', o); };
