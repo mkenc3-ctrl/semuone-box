@@ -48,19 +48,19 @@
     if (!ME) {
       $('bar').hidden = true;
       v.innerHTML = '<div class="box"><h2>' + esc(cfg.n || '세무사무실') + ' 소통방 연결</h2>' +
-        '<p>이 휴대폰에서 세무 자료 사진과 글을 사무실로 보낼 수 있습니다.</p><ul>' +
-        '<li>보내는 글과 사진은 <b>이 휴대폰에서 잠근 뒤</b> 인터넷 우편함을 거쳐 사무실로 갑니다. 열쇠는 사무실 서버와 이 휴대폰에만 있어 중간에서는 볼 수 없습니다.</li>' +
-        '<li>사무실이 가져가면 우편함에서 바로 지웁니다. 가져가지 못한 것도 14일 뒤 지웁니다.</li>' +
-        '<li>사무실은 받은 자료를 세무 대리 업무(신고·장부)에만 쓰고, 정해진 보존 기간 동안 사무실 안에 보관합니다.</li>' +
-        '<li>이 휴대폰에는 주고받은 글과 사진이 남습니다. 휴대폰 화면 잠금을 꼭 걸어 주세요.</li>' +
-        '<li><b>주민등록번호·통장 비밀번호·홈택스 비밀번호는 보내지 마세요.</b></li></ul>' +
-        '<label class="agree"><input type="checkbox" id="ag"> 위 내용을 읽었고, 이 방법으로 자료를 주고받는 데 동의합니다.</label>' +
+        '<p>이 휴대폰에서 세무 자료 사진과 글을 사무실로 보낼 수 있습니다. 보내는 글과 사진은 <b>이 휴대폰에서 잠근 뒤</b> 사무실로 가며, 열쇠는 사무실 서버와 이 휴대폰에만 있습니다. 휴대폰 화면 잠금을 꼭 걸어 주세요.</p>' + CONSENT.html({ office: cfg.n, box: true }) +
         '<button class="btn pri" id="go" style="width:100%;min-height:56px;font-size:20px">연결하기</button><p class="small muted" id="gm"></p></div>';
       $('go').onclick = register; return;
     }
     if (!ME.ok) {
       $('bar').hidden = true;
       v.innerHTML = '<div class="box"><h2>연결을 요청했습니다</h2><p>사무실 서버가 확인하면 이 화면이 저절로 바뀝니다. 사무실 서버가 꺼져 있으면 다음에 켜질 때 확인합니다.</p><p class="small muted">오래 바뀌지 않으면 사무실에 「휴대폰 연결」을 말씀해 주세요.</p></div>';
+      return;
+    }
+    if (!CONSENT.ok(ME.consent)) {
+      $('bar').hidden = true;
+      v.innerHTML = '<div class="box"><h2>개인정보 동의를 다시 받습니다</h2><p class="small">' + (ME.consent ? '동의 내용이 바뀌어 다시 여쭙니다.' : '소통방을 계속 쓰시려면 동의가 필요합니다.') + '</p>' + CONSENT.html({ office: cfg.n, box: true }) + '<button class="btn pri" id="go2" style="width:100%;min-height:56px;font-size:20px">동의하고 계속</button><p class="small muted" id="gm"></p></div>';
+      $('go2').onclick = function () { var CS = CONSENT.read(v); if (!CS) { $('gm').textContent = '[필수] 동의와 [확인]에 표시해 주세요.'; return; } putUp({ t: 'consent', consent: CS }).then(function () { ME.consent = CS; put('me', ME); view(); }, function (e) { $('gm').textContent = '보내지 못했습니다: ' + e.message; }); };
       return;
     }
     $('bar').hidden = false;
@@ -80,7 +80,9 @@
         (x.file ? (/^image\//.test(x.file.type) ? '<img data-f="' + esc(x.lid) + '" alt="' + esc(x.file.name) + '">' : '') + '<div class="fn">' + esc(x.file.name) + (x.file.nob64 ? ' — 사무실에서 받아 주세요' : '') + (x.file.type === 'application/pdf' && x.lid ? ' <a href="#" data-open="' + esc(x.lid) + '">열기</a>' : '') + '</div>' : '') +
         (x.text ? esc(x.text) : '') + '</div><div class="st' + (x.fail ? ' ng' : '') + '">' + esc(hhmm(x.at)) + (mine ? (x.fail ? ' · 보내지 못함 — 다시 보내 주세요' : x.wait ? ' · 보내는 중' : ' · 보냄') : '') + '</div></div>';
     });
+    h += '<p class="small muted" style="text-align:center;margin:18px 0 90px">개인정보 동의 ' + esc(hhmm(ME.consent.at)) + (ME.consent.opt ? ' · 안내 받기 동의' : '') + ' · <a href="#" id="wd">개인정보 동의 철회</a></p>';
     v.innerHTML = h;
+    $('wd').onclick = function (e) { e.preventDefault(); withdraw(); };
     v.querySelectorAll('img[data-f]').forEach(function (im) { fget(im.getAttribute('data-f')).then(function (b) { if (b) im.src = URL.createObjectURL(b); }); });
     v.querySelectorAll('a[data-open]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); fget(a.getAttribute('data-open')).then(function (b) { if (b) window.open(URL.createObjectURL(b)); }); }; });
     v.querySelectorAll('input[data-up]').forEach(function (inp) { inp.onchange = function () { var fs = Array.prototype.slice.call(inp.files || []); inp.value = ''; if (!fs.length) return; upFiles(fs, inp.getAttribute('data-up'), inp.getAttribute('data-i')); }; });
@@ -88,13 +90,20 @@
     window.scrollTo(0, document.body.scrollHeight);
   }
 
+  // 동의 철회(개인정보 보호법 제37조): 사무실에 알리고 이 휴대폰의 연결·글·사진을 지움
+  function withdraw() {
+    if (!confirm('개인정보 동의를 철회할까요?\n\n사무실에 알린 뒤 이 휴대폰의 소통방 연결과 주고받은 글·사진을 지웁니다. 다시 쓰려면 사무실에서 새 초대 링크를 받아야 합니다. 세법상 보관해야 하는 자료는 사무실에 보존 기간 동안 남습니다.')) return;
+    var clear = function () { Object.keys(LS).forEach(function (k) { if (k.indexOf('semubox_') === 0) LS.removeItem(k); }); try { indexedDB.deleteDatabase('semubox'); } catch (e) {} ME = null; MSGS = []; $('bar').hidden = true; $('v').innerHTML = '<div class="box"><h2>동의를 철회했습니다</h2><p>사무실에 알렸고, 이 휴대폰의 연결과 글·사진을 지웠습니다. 앞으로 자료는 방문·우편 등으로 주시거나, 다시 쓰시려면 사무실에 새 초대 링크를 요청해 주세요.</p></div>'; };
+    putUp({ t: 'withdraw' }).then(clear, function (e) { if (confirm('사무실에 알리지 못했습니다(' + e.message + '). 그래도 이 휴대폰에서 지울까요? 사무실에는 전화로 알려 주세요.')) clear(); });
+  }
+
   function register() {
-    if (!$('ag').checked) { $('gm').textContent = '동의에 표시해 주세요.'; return; }
+    var CS = CONSENT.read($('v')); if (!CS) { $('gm').textContent = '[필수] 동의와 [확인]에 표시해 주세요. 동의하지 않으시면 사무실에 방문·우편으로 자료를 주셔도 됩니다.'; return; }
     var b = $('go'); b.disabled = true; $('gm').textContent = '연결하는 중…';
     X.keys().then(function (k) {
-      var me = { dev: X.rid(16), tok: X.rid(32), priv: k.priv, pub: k.pub, ok: false, at: new Date().toISOString() };
+      var me = { dev: X.rid(16), tok: X.rid(32), priv: k.priv, pub: k.pub, ok: false, at: new Date().toISOString(), consent: CS };
       var name = /iPhone|iPad/.test(navigator.userAgent) ? '아이폰' : /Android/.test(navigator.userAgent) ? '안드로이드 휴대폰' : '휴대폰';
-      return X.sealFirst(cfg.p, { t: 'reg', code: cfg.c, devPub: k.pub, name: name }).then(function (body) {
+      return X.sealFirst(cfg.p, { t: 'reg', code: cfg.c, devPub: k.pub, name: name, consent: CS }).then(function (body) {
         return rpc('box_put', { p_box: cfg.b, p_dir: 'up', p_dev: me.dev, p_tok: me.tok, p_body: body });
       }).then(function () { ME = me; put('me', me); if (location.hash) history.replaceState(null, '', location.pathname); view(); poll(); });
     }).catch(function (e) { b.disabled = false; $('gm').textContent = '연결하지 못했습니다: ' + e.message; });
