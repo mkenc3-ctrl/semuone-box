@@ -43,8 +43,13 @@
     var v = $('v');
     $('hO').textContent = (INFO.office || (cfg && cfg.n) || '세무사무실');
     $('hC').textContent = INFO.cust ? INFO.cust + ' 소통방' : '소통방';
-    if (KAKAO && !ME) { $('bar').hidden = true; v.innerHTML = '<div class="box"><h2>인터넷 앱으로 열어 주세요</h2><p>카카오톡 안에서는 소통방을 쓸 수 없습니다. 아래 단추를 누르면 휴대폰의 기본 인터넷 앱(크롬·사파리 등)으로 열립니다.</p><a class="btn pri" id="kx" style="width:100%;min-height:56px;font-size:20px;text-decoration:none" href="kakaotalk://web/openExternal?url=' + encodeURIComponent(FULL) + '">인터넷 앱으로 열기</a><p class="small muted">안 열리면 오른쪽 위(아이폰은 아래) 점 세 개 → 「다른 브라우저로 열기」를 눌러 주세요.</p></div>'; return; }
+    if (KAKAO && !ME) { $('bar').hidden = true; if (!sessionStorage.getItem('semubox_kx')) { sessionStorage.setItem('semubox_kx', '1'); setTimeout(function () { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(FULL); }, 300); } v.innerHTML = '<div class="box"><h2>인터넷 앱으로 여는 중입니다</h2><p>카카오톡 안에서는 소통방을 설치할 수 없어, 휴대폰의 인터넷 앱(크롬·사파리 등)으로 저절로 넘어갑니다. 안 넘어가면 아래 단추를 눌러 주세요.</p><a class="btn pri" id="kx" style="width:100%;min-height:56px;font-size:20px;text-decoration:none" href="kakaotalk://web/openExternal?url=' + encodeURIComponent(FULL) + '">인터넷 앱으로 열기</a><p class="small muted">안 열리면 오른쪽 위(아이폰은 아래) 점 세 개 → 「다른 브라우저로 열기」를 눌러 주세요.</p></div>'; return; }
     if (!cfg) { $('bar').hidden = true; v.innerHTML = '<div class="box"><h2>초대 링크로 열어 주세요</h2><p>세무사무실에서 받은 초대 링크를 눌러야 소통방이 열립니다. 링크를 다시 받으려면 사무실에 말씀해 주세요.</p></div>'; return; }
+    if (!ME && IOS && !STANDALONE && !sessionStorage.getItem('semubox_here')) {
+      $('bar').hidden = true; var ib = document.querySelector('.inst'); if (ib) ib.hidden = true;
+      v.innerHTML = '<div class="box"><h2>먼저 바탕화면에 설치해 주세요</h2><p>아이폰은 바탕화면에 설치한 앱에서 연결해야 다음부터 바로 열립니다. (한 번만 하면 됩니다)</p><ol class="steps"><li>화면 아래 가운데 <b>공유 단추</b>(네모에 위 화살표)를 누릅니다.</li><li>목록을 위로 올려 <b>「홈 화면에 추가」</b>를 누르고, 오른쪽 위 <b>「추가」</b>를 누릅니다.</li><li>바탕화면에 생긴 <b>「세무 소통방」</b>을 눌러 엽니다. 거기서 「연결하기」를 누릅니다.</li></ol><button class="btn" id="here" style="width:100%;min-height:48px;margin-top:10px">설치하지 않고 이 화면에서 쓰기</button></div>';
+      $('here').onclick = function () { sessionStorage.setItem('semubox_here', '1'); if (ib) ib.hidden = false; view(); }; return;
+    }
     if (!ME) {
       $('bar').hidden = true;
       v.innerHTML = '<div class="box"><h2>' + esc(cfg.n || '세무사무실') + ' 소통방 연결</h2>' +
