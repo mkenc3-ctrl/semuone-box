@@ -70,10 +70,14 @@
     }
     $('bar').hidden = false;
     var h = '<div class="two"><label class="big">사진 찍기<input type="file" accept="image/*,.pdf" capture="environment" hidden data-up=""></label><label class="big w">사진첩에서 고르기<input type="file" accept="image/*,.pdf" multiple hidden data-up=""></label></div><p class="tip">사진첩에서는 여러 장을 한꺼번에 고를 수 있어요.</p>';
-    MSGS.forEach(function (x) {
+    var pd = '', pk = '';
+    MSGS.forEach(function (x, xi) {
+      var dd = new Date(x.at), dk = dd.toDateString(), hm = (dd.getHours() < 12 ? '오전 ' : '오후 ') + ((dd.getHours() % 12) || 12) + ':' + String(dd.getMinutes()).padStart(2, '0');
+      if (dk !== pd) { h += '<div class="day"><span>' + dd.getFullYear() + '년 ' + (dd.getMonth() + 1) + '월 ' + dd.getDate() + '일 ' + '일월화수목금토'[dd.getDay()] + '요일</span></div>'; pd = dk; pk = ''; }
       if (x.card) {
+        pk = '';
         var c = x.card, its = c.items || [];
-        h += '<div class="card"><div class="k">자료 요청 · ' + esc(x.who || '세무사무실') + ' · ' + esc(hhmm(x.at)) + '</div><h3>' + esc(c.title || '보내 주실 자료') + '</h3>' + (c.due ? '<p class="small">기한: ' + esc(c.due) + '</p>' : '') +
+        h += '<div class="card"><div class="k">자료 요청 · ' + esc(x.who || '세무사무실') + ' · ' + hm + '</div><h3>' + esc(c.title || '보내 주실 자료') + '</h3>' + (c.due ? '<p class="small">기한: ' + esc(c.due) + '</p>' : '') +
           its.map(function (it, i) {
             var st = it.got ? '<span class="ok">' + (it.na ? '없음으로 처리됨' : '사무실이 받음') + '</span>' : it.sent ? '<span class="ok">보냄</span>' : it.none ? '<span class="ok">없다고 알림</span>' : '';
             return '<div class="it"><b>' + esc(it.t) + '</b>' + (it.got ? st : '<div class="row">' + (st ? st + ' ' : '') + '<label class="btn">사진 찍기<input type="file" accept="image/*,.pdf" capture="environment" hidden data-up="' + esc(x.id) + '" data-i="' + i + '"></label><label class="btn">사진첩<input type="file" accept="image/*,.pdf" multiple hidden data-up="' + esc(x.id) + '" data-i="' + i + '"></label>' + (it.none ? '' : '<button class="btn" data-none="' + esc(x.id) + '" data-i="' + i + '">없어요</button>') + '</div>') + '</div>';
@@ -81,12 +85,14 @@
         return;
       }
       var mine = x.from === 'client';
-      h += '<div class="msg' + (mine ? ' me' : '') + '">' + (mine ? '' : '<div class="who">' + esc(x.who || '세무사무실') + '</div>') + '<div class="bub">' +
+      var k = (mine ? 'me' : x.who || '') + hm, top = k !== pk; pk = k;
+      h += '<div class="msg' + (mine ? ' me' : '') + (top ? ' top' : '') + '">' + (mine || !top ? '' : '<div class="who">' + esc(x.who || '세무사무실') + '</div>') + '<div class="ln"><div class="bub">' +
         (x.file ? (/^image\//.test(x.file.type) ? '<img data-f="' + esc(x.lid) + '" alt="' + esc(x.file.name) + '">' : '') + '<div class="fn">' + esc(x.file.name) + (x.file.nob64 ? ' — 사무실에서 받아 주세요' : '') + (x.file.type === 'application/pdf' && x.lid ? ' <a href="#" data-open="' + esc(x.lid) + '">열기</a>' : '') + '</div>' : '') +
-        (x.text ? esc(x.text) : '') + '</div><div class="st' + (x.fail ? ' ng' : '') + '">' + esc(hhmm(x.at)) + (mine ? (x.fail ? ' · 보내지 못함 — 다시 보내 주세요' : x.wait ? ' · 보내는 중' : ' · 보냄') : '') + '</div></div>';
+        (x.text ? esc(x.text) : '') + '</div><div class="st' + (x.fail ? ' ng' : '') + '">' + (mine ? (x.fail ? '<b>보내지 못함</b><br>' : x.wait ? '보내는 중<br>' : '') : '') + hm + '</div></div>' + (x.fail ? '<div class="st ng">다시 보내 주세요</div>' : '') + '</div>';
     });
     h += '<p class="small muted" style="text-align:center;margin:18px 0 90px">개인정보 동의 ' + esc(hhmm(ME.consent.at)) + (ME.consent.opt ? ' · 안내 받기 동의' : '') + ' · <a href="#" id="wd">개인정보 동의 철회</a></p>';
     v.innerHTML = h;
+    if ($('plus')) $('plus').onchange = function () { var fs = Array.prototype.slice.call(this.files || []); this.value = ''; if (fs.length) upFiles(fs, '', ''); };
     $('wd').onclick = function (e) { e.preventDefault(); withdraw(); };
     v.querySelectorAll('img[data-f]').forEach(function (im) { fget(im.getAttribute('data-f')).then(function (b) { if (b) im.src = URL.createObjectURL(b); }); });
     v.querySelectorAll('a[data-open]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); fget(a.getAttribute('data-open')).then(function (b) { if (b) window.open(URL.createObjectURL(b)); }); }; });

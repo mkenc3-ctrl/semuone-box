@@ -8,30 +8,34 @@
  */
 (function () {
   'use strict';
-  var C = window.CONSENT = { V: '2026-12-21' };
+  var C = window.CONSENT = { V: '2026-12-25' };
   var e = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  // 근거 법령 꼬리표 — 조문은 받아 둔 본문에서 확인(basis.js 「거래처 개인정보 동의」 칸, check-basis.mjs)
+  var L = function (t) { return ' <span class="csl">근거: ' + t + '</span>'; };
   // o: { office: 사무실 이름, box: true면 인터넷 우편함(위탁) 안내 포함 }
   C.html = function (o) {
     o = o || {}; var off = e(o.office || '세무사무실');
     var row = function (k, v) { return '<tr><th>' + k + '</th><td>' + v + '</td></tr>'; };
     return '<div class="cs">' +
       '<h3>[필수] 개인정보 수집·이용 동의</h3>' +
+      '<p class="csp">「개인정보 보호법」 제15조 제1항 제1호에 따라 동의를 받고, 같은 조 제2항에 따라 아래 내용을 알려 드립니다.</p>' +
       '<table class="cst">' +
       row('누가', off + '(세무 대리를 맡은 사무실)') +
       row('왜(목적)', '세무 신고·장부 작성 등 세무 대리, 신고에 필요한 자료 요청·받기, 상담과 연락') +
-      row('무엇을(항목)', '대표자 이름·연락처, 이 소통방으로 보내 주시는 글·사진·서류에 담긴 정보(매출·매입·급여·통장 거래 등)') +
-      row('언제까지(보유 기간)', '세무 대리 계약 동안. 계약이 끝나면 세법이 정한 장부·증빙 보존 기간(신고기한이 지난 날부터 5년) 동안 보관한 뒤 파기') +
-      row('거부할 권리', '동의하지 않으셔도 됩니다. 이 경우 소통방은 쓸 수 없고, 자료는 방문·우편 등 다른 방법으로 주고받습니다. 세무 대리 계약 자체에는 영향이 없습니다.') +
+      row('무엇을(항목)', '대표자 이름·연락처, 이 소통방으로 보내 주시는 글·사진·서류에 담긴 정보(매출·매입·급여·통장 거래 등). 세무 대리에 필요한 것만 받으며, 필요 이상의 정보는 동의하지 않으실 수 있습니다.' + L('개인정보 보호법 제16조')) +
+      row('언제까지(보유 기간)', '세무 대리 계약 동안. 계약이 끝나면 세법이 정한 장부·증빙 보존 기간(신고기한이 지난 날부터 5년) 동안 보관한 뒤 파기' + L('국세기본법 제85조의3 제2항, 개인정보 보호법 제21조')) +
+      row('거부할 권리', '동의하지 않으셔도 됩니다. 이 경우 소통방은 쓸 수 없고, 자료는 방문·우편 등 다른 방법으로 주고받습니다. 세무 대리 계약 자체에는 영향이 없습니다.' + L('개인정보 보호법 제15조 제2항 제4호')) +
       '</table>' +
       '<label class="agree"><input type="checkbox" id="csNeed"><span><b>[필수]</b> 위 개인정보 수집·이용에 동의합니다.</span></label>' +
       '<h3>알려 드리는 것 (동의와 따로)</h3><ul class="csu">' +
-      '<li><b>세무 신고</b>: 신고에 필요한 정보는 세법에 따라 국세청·지방자치단체에 신고합니다(법령에 따른 제공이라 따로 동의를 받지 않습니다).</li>' +
-      (o.box ? '<li><b>처리 위탁(전달만)</b>: 글과 사진은 이 휴대폰에서 잠근 뒤 인터넷 우편함(수파베이스, 서울 지역 서버)을 거쳐 사무실로 갑니다. 우편함은 잠긴 것을 잠시 맡아 전달만 하며 내용을 볼 수 없고, 사무실이 가져가면 바로, 늦어도 14일 뒤 지웁니다.</li>' : '') +
-      '<li><b>주민등록번호·비밀번호</b>: 주민등록번호, 통장·카드·홈택스 비밀번호는 이 소통방으로 보내지 마세요. 필요한 경우 사무실이 따로 받습니다.</li>' +
-      '<li><b>내 권리</b>: 언제든지 내 정보를 보거나 고치거나 지워 달라고, 처리를 멈춰 달라고, 동의를 철회한다고 사무실에 말씀하실 수 있습니다. 소통방 아래 「개인정보 동의 철회」로도 됩니다. 다만 세법상 보관해야 하는 자료는 보존 기간 동안 남습니다.</li>' +
-      '<li><b>문의</b>: ' + off + ' 대표 세무사(개인정보 보호책임자)</li></ul>' +
+      '<li><b>세무 신고</b>: 신고에 필요한 정보는 세법에 따라 국세청·지방자치단체에 신고합니다(법령에 따른 제공이라 따로 동의를 받지 않습니다).' + L('개인정보 보호법 제15조 제1항 제2호·제17조 제1항 제2호') + '</li>' +
+      '<li><b>비밀 지킴</b>: 세무사와 사무직원은 일하면서 알게 된 비밀을 누설하지 않습니다. 그만둔 뒤에도 같습니다.' + L('세무사법 제11조') + '</li>' +
+      (o.box ? '<li><b>처리 위탁(전달만)</b>: 글과 사진은 이 휴대폰에서 잠근 뒤 인터넷 우편함(수파베이스, 서울 지역 서버)을 거쳐 사무실로 갑니다. 우편함은 잠긴 것을 잠시 맡아 전달만 하며 내용을 볼 수 없고, 사무실이 가져가면 바로, 늦어도 14일 뒤 지웁니다.' + L('개인정보 보호법 제26조') + '</li>' : '') +
+      '<li><b>주민등록번호·비밀번호</b>: 주민등록번호, 통장·카드·홈택스 비밀번호는 이 소통방으로 보내지 마세요. 필요한 경우 사무실이 따로 받습니다.' + L('개인정보 보호법 제24조의2') + '</li>' +
+      '<li><b>내 권리</b>: 언제든지 내 정보를 보거나 고치거나 지워 달라고, 처리를 멈춰 달라고, 동의를 철회한다고 사무실에 말씀하실 수 있습니다. 소통방 아래 「개인정보 동의 철회」로도 됩니다. 다만 세법상 보관해야 하는 자료는 보존 기간 동안 남습니다.' + L('개인정보 보호법 제35조·제36조·제37조') + '</li>' +
+      '<li><b>문의</b>: ' + off + ' 대표 세무사(개인정보 보호책임자)' + L('개인정보 보호법 제31조') + '</li></ul>' +
       '<label class="agree"><input type="checkbox" id="csRead"><span><b>[확인]</b> 위 안내를 읽었습니다.</span></label>' +
-      '<h3>[선택]</h3><label class="agree"><input type="checkbox" id="csOpt"><span>신고 기한·세법 바뀜 안내를 소통방으로 받겠습니다. (안 하셔도 자료 요청·신고 결과는 받습니다)</span></label>' +
+      '<h3>[선택]</h3><label class="agree"><input type="checkbox" id="csOpt"><span>신고 기한·세법 바뀜 안내를 소통방으로 받겠습니다. (안 하셔도 자료 요청·신고 결과는 받습니다)' + L('개인정보 보호법 제22조 제1항·제5항') + '</span></label>' +
       '</div>';
   };
   // 화면에서 고른 값 읽기 — 필수·확인이 다 되어야 결과, 아니면 null
@@ -41,7 +45,7 @@
     return { v: C.V, at: new Date().toISOString(), need: true, opt: q('csOpt') };
   };
   C.ok = function (c) { return !!(c && c.need && c.v === C.V && !c.off); };
-  C.css = '.cs h3{font-size:16px;margin:14px 0 6px}.cst{width:100%;border-collapse:collapse;font-size:14px}.cst th{width:7.5em;text-align:left;vertical-align:top;padding:6px 6px;background:rgba(31,58,95,.06);font-weight:600}.cst td{padding:6px 6px;border-bottom:1px solid rgba(0,0,0,.07);word-break:keep-all;overflow-wrap:anywhere}.csu{padding-left:18px;font-size:14px;line-height:1.6}.cs .agree{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:15px}.cs .agree input{width:22px;height:22px;flex:none;margin-top:1px}';
+  C.css = '.csl{display:block;font-size:12.5px;opacity:.75;margin-top:2px}.csp{font-size:14px;margin:0 0 8px;line-height:1.6}.cs h3{font-size:16px;margin:14px 0 6px}.cst{width:100%;border-collapse:collapse;font-size:14px}.cst th{width:7.5em;text-align:left;vertical-align:top;padding:6px 6px;background:rgba(31,58,95,.06);font-weight:600}.cst td{padding:6px 6px;border-bottom:1px solid rgba(0,0,0,.07);word-break:keep-all;overflow-wrap:anywhere}.csu{padding-left:18px;font-size:14px;line-height:1.6}.cs .agree{display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:15px}.cs .agree input{width:22px;height:22px;flex:none;margin-top:1px}';
   if (typeof document !== 'undefined') { var st = document.createElement('style'); st.textContent = C.css; (document.head || document.documentElement).appendChild(st); }
 })();
 
@@ -65,7 +69,7 @@
   // 종이 동의서로 받은 경우 직원이 적기(휴대폰 기록은 서버가 막아 바꾸지 못함)
   C.paper = function (cid) {
     var cur = C.of(cid); if (cur && cur.how === '휴대폰' && !cur.off) return alert('휴대폰으로 받은 동의가 있어 따로 적지 않아도 됩니다.');
-    var d = dlg('<h3>종이로 받은 개인정보 동의 적기</h3><p class="small">거래처가 종이 동의서(같은 내용)에 서명한 경우에만 적어 주세요. 동의서 원본은 스캔 서류함에 넣고 종이는 사무실에 보관합니다.</p>' +
+    var d = dlg('<h3>종이로 받은 개인정보 동의 적기</h3><p class="small">거래처가 종이 동의서(같은 내용)에 서명한 경우에만 적어 주세요. 동의서 원본은 서류함에 넣고 종이는 사무실에 보관합니다.</p>' +
       '<label class="fl">서명한 날 <input type="date" id="csd" value="' + (window.ymd ? ymd(new Date()) : '') + '"></label><label class="fl"><input type="checkbox" id="cso"> [선택] 안내 받기에도 동의함</label>' +
       '<div class="row"><button class="btn pri" id="csOk">적기</button></div>');
     d.querySelector('#csOk').onclick = function () {
